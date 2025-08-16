@@ -1,9 +1,14 @@
 posts:
-  - title: "This is a test post from my Python script!"
+  - title: "This is the first post from my Python script!"
     body: "post1.md"
     platforms:
       - name: "reddit"
         subreddits:
           - name: "test"
+  - title: "This is the second post from my Python script!"
+    body: "post2.md"
+    platforms:
+      - name: "reddit"
+        subreddits:
           - name: "python"
             flair: "Showcase"

@@ -1,7 +1,9 @@
 import praw
 import os
 from rich.console import Console
-from post_history import log_post
+from helpers.post_history import log_post
+import time
+from prawcore.exceptions import PrawcoreException
 
 console = Console()
 
@@ -14,7 +16,40 @@ def get_reddit_instance():
         password=os.getenv("REDDIT_PASSWORD"),
     )
 
+def get_flair_id(subreddit, flair_text):
+    if not flair_text:
+        return None
+    try:
+        flair_choices = subreddit.flair.link_templates
+        for flair in flair_choices:
+            if flair['text'].lower() == flair_text.lower():
+                return flair['id']
+    except PrawcoreException as e:
+        console.print(f"An error occurred while fetching flairs for r/{subreddit.display_name}: {e}", style="bold red")
+    return None
 
+def submit_post(subreddit, title, body_md, flair_id, retries=3, delay=5):
+    for i in range(retries):
+        try:
+            if flair_id:
+                submission = subreddit.submit(title, selftext=body_md, flair_id=flair_id)
+            else:
+                submission = subreddit.submit(title, selftext=body_md)
+            console.print(f"Successfully posted to r/{subreddit.display_name}! \nPost URL: {submission.url}\n", style="green")
+            log_post("reddit", subreddit.display_name, title, "success", submission.url)
+            return
+        except PrawcoreException as e:
+            if i < retries - 1:
+                console.print(f"An error occurred while posting to r/{subreddit.display_name}: {e}. Retrying in {delay} seconds...", style="yellow")
+                time.sleep(delay)
+                delay *= 2
+            else:
+                console.print(f"An error occurred while posting to r/{subreddit.display_name}: {e}\n", style="red")
+                log_post("reddit", subreddit.display_name, title, "failed", error_message=str(e))
+        except Exception as e:
+            console.print(f"An unexpected error occurred: {e}", style="bold red")
+            log_post("reddit", subreddit.display_name, title, "failed", error_message=str(e))
+            break
 
 def post_to_reddit(post_data):
     reddit = get_reddit_instance()
@@ -31,29 +66,11 @@ def post_to_reddit(post_data):
                 flair_text = subreddit_data.get("flair")
                 try:
                     subreddit = reddit.subreddit(subreddit_name)
-                    selected_flair_id = None
-
-                    if flair_text:
-                        try:
-                            flair_choices = subreddit.flair.link_templates
-                            for flair in flair_choices:
-                                if flair['text'].lower() == flair_text.lower():
-                                    selected_flair_id = flair['id']
-                                    break
-                        except Exception as e:
-                            console.print(f"An error occurred while fetching flairs for r/{subreddit.display_name}: {e}", style="bold red")
-
-                    try:
-                        if selected_flair_id:
-                            submission = subreddit.submit(title, selftext=body_md, flair_id=selected_flair_id)
-                        else:
-                            submission = subreddit.submit(title, selftext=body_md)
-                        console.print(f"Successfully posted to r/{subreddit_name}! \nPost URL: {submission.url}\n", style="green")
-                        log_post("reddit", subreddit_name, title, "success", submission.url)
-                    except Exception as e:
-                        console.print(f"An error occurred while posting to r/{subreddit_name}: {e}\n", style="red")
-                        log_post("reddit", subreddit_name, title, "failed", error_message=str(e))
-
-                except Exception as e:
+                    flair_id = get_flair_id(subreddit, flair_text)
+                    submit_post(subreddit, title, body_md, flair_id)
+                except PrawcoreException as e:
                     console.print(f"An error occurred while processing subreddit r/{subreddit_name}: {e}\n", style="red")
+                    log_post("reddit", subreddit_name, title, "failed", error_message=str(e))
+                except Exception as e:
+                    console.print(f"An unexpected error occurred: {e}", style="bold red")
                     log_post("reddit", subreddit_name, title, "failed", error_message=str(e))

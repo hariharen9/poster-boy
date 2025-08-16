@@ -3,12 +3,22 @@ from dotenv import load_dotenv
 from platforms.reddit.reddit_poster import post_to_reddit
 from rich.console import Console
 import os
-from post_history import initialize_log, log_post
+from helpers.post_history import initialize_log, log_post
+from helpers.interactive_mode import interactive_mode
+import argparse
 
 console = Console()
 load_dotenv()
 
 def main():
+    parser = argparse.ArgumentParser(description="A cross-platform poster boy.")
+    parser.add_argument("-i", "--interactive", action="store_true", help="Run in interactive mode.")
+    args = parser.parse_args()
+
+    if args.interactive:
+        interactive_mode()
+        return
+
     try:
         with open("config/main.yaml", "r") as f:
             config = yaml.safe_load(f)

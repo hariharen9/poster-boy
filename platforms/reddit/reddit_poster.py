@@ -1,6 +1,7 @@
 import praw
 import os
 from rich.console import Console
+from post_history import log_post
 
 console = Console()
 
@@ -48,8 +49,11 @@ def post_to_reddit(post_data):
                         else:
                             submission = subreddit.submit(title, selftext=body_md)
                         console.print(f"Successfully posted to r/{subreddit_name}! \nPost URL: {submission.url}\n", style="green")
+                        log_post("reddit", subreddit_name, title, "success", submission.url)
                     except Exception as e:
                         console.print(f"An error occurred while posting to r/{subreddit_name}: {e}\n", style="red")
+                        log_post("reddit", subreddit_name, title, "failed", error_message=str(e))
 
                 except Exception as e:
                     console.print(f"An error occurred while processing subreddit r/{subreddit_name}: {e}\n", style="red")
+                    log_post("reddit", subreddit_name, title, "failed", error_message=str(e))

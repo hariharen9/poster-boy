@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from platforms.reddit.reddit_poster import post_to_reddit
 from rich.console import Console
 import os
+from post_history import initialize_log, log_post
 
 console = Console()
 load_dotenv()
@@ -16,6 +17,8 @@ def main():
         return
 
     posts = config.get("posts", [])
+
+    initialize_log()
 
     for post_data in posts:
         try:

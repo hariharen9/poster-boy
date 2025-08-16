@@ -1,0 +1,9 @@
+posts:
+  - title: "This is a test post from my Python script!"
+    body: "post1.md"
+    platforms:
+      - name: "reddit"
+        subreddits:
+          - name: "test"
+          - name: "python"
+            flair: "Showcase"

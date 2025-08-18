@@ -1,0 +1,23 @@
+posts:
+  - title: "This is my first post to Reddit"
+    body: "post1.md"
+    platforms:
+      - name: "reddit"
+        subreddits:
+          - name: "test"
+            flair: "discussion"
+          - name: "python"
+            flair: "Beginner Showcase"
+
+  - title: "This is my first tweet"
+    body: "This is a tweet directly from the yaml file."
+    platforms:
+      - name: "twitter"
+
+  - title: "This post goes to both Reddit and Twitter"
+    body: "post2.md"
+    platforms:
+      - name: "reddit"
+        subreddits:
+          - name: "test"
+      - name: "twitter"

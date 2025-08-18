@@ -5,6 +5,7 @@ from rich.text import Text
 import questionary
 import os
 from platforms.reddit.reddit_poster import post_to_reddit
+from platforms.twitter.twitter_poster import post_to_twitter
 
 console = Console()
 
@@ -28,7 +29,21 @@ def get_post_details():
 def get_platform_details():
     """Gets platform and subreddit details from the user."""
     platforms = []
-    if Confirm.ask("[bold cyan]Post to Reddit?[/bold cyan]", default=True):
+    
+    platform_choices = [
+        "Reddit",
+        "Twitter",
+    ]
+
+    selected_platforms = questionary.checkbox(
+        "Select platforms to post to:",
+        choices=platform_choices
+    ).ask()
+
+    if not selected_platforms:
+        return []
+
+    if "Reddit" in selected_platforms:
         subreddits = []
         while True:
             subreddit_name = Prompt.ask("[bold cyan]Enter the subreddit name (e.g., test)[/bold cyan]")
@@ -41,6 +56,10 @@ def get_platform_details():
             if not Confirm.ask("[bold cyan]Add another subreddit?[/bold cyan]", default=False):
                 break
         platforms.append({"name": "reddit", "subreddits": subreddits})
+
+    if "Twitter" in selected_platforms:
+        platforms.append({"name": "twitter"})
+        
     return platforms
 
 def display_summary(title, body, platforms):
@@ -52,7 +71,7 @@ def display_summary(title, body, platforms):
     summary.append(body)
     summary.append("\n\nPlatforms:\n", style="bold green")
     for platform in platforms:
-        summary.append(f"- {platform['name']}\n", style="bold blue")
+        summary.append(f"- {platform['name'].capitalize()}\n", style="bold blue")
         if platform['name'] == 'reddit':
             for subreddit in platform['subreddits']:
                 summary.append(f"  - Subreddit: {subreddit['name']}\n", style="cyan")
@@ -78,6 +97,7 @@ def interactive_mode():
     post_data = {
         "title": title,
         "body_md": body,
+        "body_txt": body,
         "platforms": platforms
     }
 
@@ -86,5 +106,8 @@ def interactive_mode():
             if platform.get("name") == "reddit":
                 console.print("\n[bold blue]Posting to Reddit...[/bold blue]")
                 post_to_reddit(post_data)
+            elif platform.get("name") == "twitter":
+                console.print("\n[bold blue]Posting to Twitter...[/bold blue]")
+                post_to_twitter(post_data)
     else:
         console.print("Posting cancelled.", style="bold red")

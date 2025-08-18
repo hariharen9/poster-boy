@@ -8,6 +8,20 @@ from prawcore.exceptions import PrawcoreException
 console = Console()
 
 def get_reddit_instance():
+    required_env_vars = [
+        "REDDIT_CLIENT_ID",
+        "REDDIT_CLIENT_SECRET",
+        "REDDIT_USER_AGENT",
+        "REDDIT_USERNAME",
+        "REDDIT_PASSWORD",
+    ]
+    missing_vars = [var for var in required_env_vars if not os.getenv(var)]
+
+    if missing_vars:
+        console.print(f"Missing required environment variables: {', '.join(missing_vars)}", style="bold red")
+        console.print("Please create a .env file with the required credentials.", style="bold red")
+        return None
+
     return praw.Reddit(
         client_id=os.getenv("REDDIT_CLIENT_ID"),
         client_secret=os.getenv("REDDIT_CLIENT_SECRET"),
@@ -53,6 +67,8 @@ def submit_post(subreddit, title, body_md, flair_id, retries=3, delay=5):
 
 def post_to_reddit(post_data):
     reddit = get_reddit_instance()
+    if not reddit:
+        return
     title = post_data.get("title")
     body_md = post_data.get("body_md")
     platforms = post_data.get("platforms", [])
